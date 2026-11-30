@@ -24,6 +24,7 @@ using namespace std;
 typedef vector<int> Himpunan;
 
 const int MAKS_Anggota = 20;
+int nomorProses = 1;
 
 // ---------------------------------------------------------------------
 //  FUNGSI BANTU TAMPILAN
@@ -47,10 +48,15 @@ string tulis(const Himpunan &H)
     return s;
 }
 
-void judul(const string &teks)
+void judul(const string &teks, bool nomor = true)
 {
     cout << "\n==================================================\n";
-    cout << "  " << teks << "\n";
+    if (nomor) {
+        cout << "  " << nomorProses << ". " << teks << "\n";
+        nomorProses++;
+    } else {
+        cout << "  " << teks << "\n";
+    }
     cout << "==================================================\n";
 }
 
@@ -142,7 +148,7 @@ Himpunan bedaSetangkup(const Himpunan &A, const Himpunan &B)
 // ---------------------------------------------------------------------
 void prosesIrisan(const Himpunan &A, const Himpunan &B)
 {
-    judul("1. IRISAN (A irisan B)");
+    judul("IRISAN (A irisan B)");
     cout << "Rumus : A irisan B = {x | x anggota A dan x anggota B}\n\n";
     cout << "Penyelesaian:\n";
     cout << "Langkah 1: Periksa setiap Anggota A, apakah juga ada di B.\n";
@@ -168,7 +174,7 @@ void prosesIrisan(const Himpunan &A, const Himpunan &B)
 
 void prosesGabungan(const Himpunan &A, const Himpunan &B)
 {
-    judul("2. GABUNGAN (A gabungan B)");
+    judul("GABUNGAN (A gabungan B)");
     cout << "Rumus : A gabungan B = {x | x anggota A atau x anggota B}\n\n";
     cout << "Penyelesaian:\n";
     cout << "Langkah 1: Tulis semua Anggota A.\n";
@@ -223,7 +229,7 @@ void prosesSelisih(const Himpunan &X, const Himpunan &Y, const string &nx, const
 
 void prosesSelisihLengkap(const Himpunan &A, const Himpunan &B)
 {
-    judul("3. SELISIH (A - B dan B - A)");
+    judul("SELISIH (A - B dan B - A)");
     prosesSelisih(A, B, "A", "B");
     prosesSelisih(B, A, "B", "A");
     cout << "\nCatatan: A - B tidak selalu sama dengan B - A.\n";
@@ -231,7 +237,7 @@ void prosesSelisihLengkap(const Himpunan &A, const Himpunan &B)
 
 void prosesBedaSetangkup(const Himpunan &A, const Himpunan &B)
 {
-    judul("4. BEDA SETANGKUP (A beda-setangkup B)");
+    judul("BEDA SETANGKUP (A beda-setangkup B)");
     cout << "Rumus : A (+) B = (A - B) gabungan (B - A)\n\n";
     cout << "Penyelesaian:\n";
     Himpunan ab = selisih(A, B);
@@ -270,7 +276,7 @@ void tampilData(const Himpunan &A, const Himpunan &B)
 
 void inputData(Himpunan &A, Himpunan &B)
 {
-    judul("INPUT HIMPUNAN");
+    judul("INPUT HIMPUNAN", false);
     cout << "Masukkan bilangan bulat. Anggota yang sama tidak diizinkan.\n\n";
     A = bacaHimpunan("A");
     cout << "\n";
@@ -281,7 +287,7 @@ void inputData(Himpunan &A, Himpunan &B)
 void tampilMenu()
 {
     cout << "\n==================================================\n";
-    cout << "     XGhidra - Simulasi Operasi Himpunan\n";
+    cout << "       XGhidra - Simulasi Operasi Himpunan\n";
     cout << "==================================================\n";
     cout << " [1] Input himpunan (A dan B)\n";
     cout << " [2] Irisan\n";
@@ -319,6 +325,7 @@ int main()
             case 4: prosesSelisihLengkap(A, B); break;
             case 5: prosesBedaSetangkup(A, B); break;
             case 6:
+                nomorProses = 1;
                 prosesIrisan(A, B);
                 prosesGabungan(A, B);
                 prosesSelisihLengkap(A, B);
