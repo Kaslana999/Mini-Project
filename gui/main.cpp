@@ -284,10 +284,12 @@ struct TextBox {
     float backspaceTimer;
 };
 
+bool gModalBlocking = false;
+
 bool drawButton(Rectangle rec, const char *label, Color bg, Color bgHover, Color textColor, bool active = false)
 {
     Vector2 m = GetMousePosition();
-    bool hover = CheckCollisionPointRec(m, rec);
+    bool hover = !gModalBlocking && CheckCollisionPointRec(m, rec);
     Color fill = active ? COL_ACTIVE : (hover ? bgHover : bg);
 
     DrawRectangleRounded(rec, 0.18f, 6, fill);
@@ -560,6 +562,8 @@ struct AppState {
     bool dirtyAB;
     bool siapS;
     bool showSInput;
+    bool showTutorial;
+    int tutorialPage;
     OperasiAktif op;
     int subTab; // 0 = A x B, 1 = B x A untuk Kartesian
     vector<string> steps;
@@ -852,6 +856,120 @@ void activateOperation(AppState &st, OperasiAktif op, VennDiagramCache &vc1, Ven
     updateVennVisuals(st, vc1, vc2);
 }
 
+void drawTutorialPopup(AppState &st, int winW, int winH)
+{
+    if (!st.showTutorial) return;
+
+    gModalBlocking = false;
+
+    // Latar belakang gelap semi-transparan
+    DrawRectangle(0, 0, winW, winH, rgba(15, 23, 42, 155));
+
+    int mw = 650;
+    int mh = 420;
+    int mx = (winW - mw) / 2;
+    int my = (winH - mh) / 2;
+
+    Rectangle modal = { (float)mx, (float)my, (float)mw, (float)mh };
+    DrawRectangleRounded(modal, 0.04f, 8, WHITE);
+    DrawRectangleRoundedLinesEx(modal, 0.04f, 8, 1.5f, COL_BORDER);
+
+    // Header modal
+    DrawRectangleRounded({ (float)mx, (float)my, (float)mw, 56 }, 0.04f, 8, COL_PRIMARY);
+    DrawRectangle(mx, my + 28, mw, 28, COL_PRIMARY);
+    drawUiText("Panduan Cara Pakai Aplikasi (Untuk Pemula)", mx + 22, my + 16, 19, WHITE);
+
+    if (drawButton({ (float)(mx + mw - 46), (float)(my + 12), 32, 32 }, "X",
+                   rgba(29, 78, 216), rgba(30, 64, 175), WHITE)) {
+        st.showTutorial = false;
+        return;
+    }
+
+    // Indikator halaman
+    string pageInfo = "Langkah " + angka(st.tutorialPage + 1) + " dari 3";
+    drawUiText(pageInfo.c_str(), mx + 24, my + 70, 14, COL_PRIMARY);
+
+    int cx = mx + 24;
+    int cy = my + 94;
+    int cw = mw - 48;
+
+    if (st.tutorialPage == 0) {
+        drawUiText("1. Mengisi Himpunan A dan B", cx, cy, 18, COL_HEADER);
+        const char *lines[] = {
+            "Himpunan adalah kumpulan angka unik (tidak boleh ada angka kembar).",
+            "",
+            "- Klik kotak 'Himpunan A' di panel sebelah kiri.",
+            "- Ketik bilangan bulat, pisahkan dengan spasi atau koma.",
+            "  Contoh: 1 2 3   atau   -2, 0, 5",
+            "- Lakukan hal yang sama untuk kotak 'Himpunan B'.",
+            "- Klik tombol 'Simpan A & B' (atau tekan Enter)."
+        };
+        for (int i = 0; i < 7; i++) {
+            drawUiText(lines[i], cx, cy + 28 + i * 22, 14, COL_TEXT);
+        }
+        DrawRectangleRounded({ (float)cx, (float)(my + 296), (float)cw, 38 }, 0.15f, 6, rgba(239, 246, 255));
+        drawUiText("Tips: Maksimal 20 angka per himpunan. Untuk himpunan kosong, biarkan kotak kosong.",
+                cx + 12, my + 308, 13, COL_PRIMARY);
+    } else if (st.tutorialPage == 1) {
+        drawUiText("2. Memilih Operasi & Membaca Hasil", cx, cy, 18, COL_HEADER);
+        const char *lines[] = {
+            "Setelah A & B disimpan, pilih salah satu tombol operasi di kiri:",
+            "- Irisan: angka yang ada di A dan di B sekaligus.",
+            "- Gabungan: seluruh angka dari A dan B tanpa duplikat.",
+            "- Selisih (A - B / B - A): angka yang hanya ada di salah satu himpunan.",
+            "- Beda Setangkup: gabungan A dan B dikurangi irisannya.",
+            "- Perkalian Kartesian: semua pasangan (x, y) dalam bentuk tabel.",
+            "",
+            "Area berwarna pada Diagram Venn di kanan atas adalah hasil akhirnya."
+        };
+        for (int i = 0; i < 8; i++) {
+            drawUiText(lines[i], cx, cy + 28 + i * 24, 14, COL_TEXT);
+        }
+    } else {
+        drawUiText("3. Menu Komplemen & Kontrol Layar", cx, cy, 18, COL_HEADER);
+        const char *lines[] = {
+            "- Menu [5] Komplemen mencari angka di luar A atau B.",
+            "- Saat memilih Komplemen, akan muncul kotak 'Himpunan Semesta S'.",
+            "  Isi S dengan semua angka semesta yang mencakup seluruh A dan B",
+            "  (contoh: jika A={1,2} dan B={2,3}, S bisa diisi 1 2 3 4 5).",
+            "- Setelah diproses, S otomatis tampil di bagian 'Data saat ini'.",
+            "- Klik 'Layar Penuh' (atau F11) untuk memperbesar jendela.",
+            "- Klik tombol 'Tutorial' di kanan atas untuk membuka panduan ini lagi."
+        };
+        for (int i = 0; i < 7; i++) {
+            drawUiText(lines[i], cx, cy + 30 + i * 24, 14, COL_TEXT);
+        }
+    }
+
+    // Garis & tombol navigasi bawah
+    DrawLine(mx + 20, my + mh - 62, mx + mw - 20, my + mh - 62, COL_BORDER);
+
+    if (drawButton({ (float)(mx + 24), (float)(my + mh - 48), 96, 34 }, "Tutup",
+                   rgba(241, 245, 249), rgba(226, 232, 240), COL_MUTED)) {
+        st.showTutorial = false;
+        return;
+    }
+
+    if (st.tutorialPage > 0) {
+        if (drawButton({ (float)(mx + mw - 252), (float)(my + mh - 48), 110, 34 }, "Sebelumnya",
+                       rgba(226, 232, 240), rgba(203, 213, 225), COL_TEXT)) {
+            st.tutorialPage--;
+        }
+    }
+
+    if (st.tutorialPage < 2) {
+        if (drawButton({ (float)(mx + mw - 134), (float)(my + mh - 48), 110, 34 }, "Berikutnya",
+                    COL_PRIMARY, COL_PRIMARY_H, WHITE)) {
+            st.tutorialPage++;
+        }
+    } else {
+        if (drawButton({ (float)(mx + mw - 144), (float)(my + mh - 48), 120, 34 }, "Mulai Pakai",
+                    COL_OK, rgba(21, 128, 61), WHITE)) {
+            st.showTutorial = false;
+        }
+    }
+}
+
 // ---------------------------------------------------------------------
 //  MAIN LOOP GUI
 // ---------------------------------------------------------------------
@@ -862,6 +980,7 @@ int main()
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(WIN_W, WIN_H, "XGhidra GUI - Simulasi Operasi Himpunan (Matematika Diskrit)");
+    SetExitKey(KEY_NULL);
     SetWindowMinSize(960, 680);
     SetTargetFPS(60);
     loadAppFont();
@@ -880,6 +999,8 @@ int main()
     st.dirtyAB = false;
     st.siapS = false;
     st.showSInput = false;
+    st.showTutorial = true;
+    st.tutorialPage = 0;
     st.op = OP_NONE;
     st.subTab = 0;
     st.stepsScroll = 0.0f;
@@ -888,11 +1009,17 @@ int main()
 
     while (!WindowShouldClose()) {
         // ------------------ UPDATE INPUT ------------------
+        if (st.showTutorial && IsKeyPressed(KEY_ESCAPE)) {
+            st.showTutorial = false;
+        }
+
         bool changedA = false, changedB = false, changedS = false;
-        updateTextBox(tbA, changedA);
-        updateTextBox(tbB, changedB);
-        if (st.showSInput) {
-            updateTextBox(tbS, changedS);
+        if (!st.showTutorial) {
+            updateTextBox(tbA, changedA);
+            updateTextBox(tbB, changedB);
+            if (st.showSInput) {
+                updateTextBox(tbS, changedS);
+            }
         }
 
         if (changedA || changedB) {
@@ -904,7 +1031,7 @@ int main()
         int winW = GetScreenWidth();
         int winH = GetScreenHeight();
 
-        if (IsKeyPressed(KEY_F11)) {
+        if (!st.showTutorial && IsKeyPressed(KEY_F11)) {
             if (IsWindowMaximized()) RestoreWindow();
             else MaximizeWindow();
         }
@@ -916,13 +1043,14 @@ int main()
 
         // Scroll di panel langkah
         Vector2 mouse = GetMousePosition();
-        if (CheckCollisionPointRec(mouse, panelSteps)) {
+        if (!st.showTutorial && CheckCollisionPointRec(mouse, panelSteps)) {
             float wheel = GetMouseWheelMove();
             st.stepsScroll -= wheel * 28.0f;
             if (st.stepsScroll < 0.0f) st.stepsScroll = 0.0f;
         }
 
         // ------------------ RENDER ------------------------
+        gModalBlocking = st.showTutorial;
         BeginDrawing();
         ClearBackground(COL_BG);
 
@@ -931,7 +1059,13 @@ int main()
         drawUiText("XGhidra - Simulasi Operasi Himpunan", 20, 14, 22, WHITE);
         drawUiText("Matematika Diskrit (GUI)", 20, 39, 13, rgba(148, 163, 184));
 
-        // Tombol Layar Penuh (maximize/restore; tombol hijau macOS juga aktif)
+        // Tombol Tutorial & Layar Penuh di pojok kanan header
+        if (drawButton({ (float)(winW - 230), 14, 92, 32 }, "Tutorial",
+                       COL_PRIMARY, COL_PRIMARY_H, WHITE)) {
+            st.showTutorial = true;
+            st.tutorialPage = 0;
+        }
+
         bool isMax = IsWindowMaximized();
         if (drawButton({ (float)(winW - 130), 14, 114, 32 },
                        isMax ? "Normal" : "Layar Penuh",
@@ -945,7 +1079,7 @@ int main()
             string info = "A = " + tulisRingkas(st.A) + "   |   B = " + tulisRingkas(st.B);
             if (st.siapS) info += "   |   S = " + tulisRingkas(st.S);
             int iw = measureUiText(info.c_str(), 14);
-            int maxInfoX = winW - 146;
+            int maxInfoX = winW - 246;
             if (maxInfoX - iw > 360) {
                 drawUiText(info.c_str(), maxInfoX - iw, 23, 14, rgba(226, 232, 240));
             }
@@ -961,7 +1095,7 @@ int main()
         bool klikSimpan = drawButton({ 28, 202, 194, 32 }, "Simpan A & B", COL_PRIMARY, COL_PRIMARY_H, WHITE);
         bool klikReset  = drawButton({ 230, 202, 102, 32 }, "Reset", rgba(100, 116, 139), rgba(71, 85, 105), WHITE);
 
-        if (klikSimpan || ((tbA.focused || tbB.focused) && IsKeyPressed(KEY_ENTER))) {
+        if (!st.showTutorial && (klikSimpan || ((tbA.focused || tbB.focused) && IsKeyPressed(KEY_ENTER)))) {
             if (trySaveAB(st, tbA, tbB)) {
                 st.showSInput = false;
                 if (st.op == OP_KOMPLEMEN) {
@@ -1035,7 +1169,7 @@ int main()
             drawTextBox(tbS, "Himpunan Semesta S (wajib muat A u B):");
 
             bool klikProsesS = drawButton({ 28, 556, 304, 32 }, "Proses Komplemen", COL_PRIMARY, COL_PRIMARY_H, WHITE);
-            if (klikProsesS || (tbS.focused && IsKeyPressed(KEY_ENTER))) {
+            if (!st.showTutorial && (klikProsesS || (tbS.focused && IsKeyPressed(KEY_ENTER)))) {
                 Himpunan newS;
                 string err;
                 if (!parseHimpunan(tbS.text, "Himpunan S", MAKS_SEMESTA, newS, err)) {
@@ -1122,16 +1256,16 @@ int main()
                 st.subTab = 0;
             }
             if (drawButton({ (float)(vx + visInnerW - 100), (float)(vy - 2), 100, 26 }, "B x A",
-                           rgba(226, 232, 240), rgba(203, 213, 225),
-                           st.subTab == 1 ? WHITE : COL_TEXT, st.subTab == 1)) {
+                        rgba(226, 232, 240), rgba(203, 213, 225),
+                        st.subTab == 1 ? WHITE : COL_TEXT, st.subTab == 1)) {
                 st.subTab = 1;
             }
             if (st.subTab == 0) {
                 drawKartesianTable(vx, vy, visInnerW, (int)panelVis.height - 28,
-                                   st.A, st.B, "A", "B");
+                                st.A, st.B, "A", "B");
             } else {
                 drawKartesianTable(vx, vy, visInnerW, (int)panelVis.height - 28,
-                                   st.B, st.A, "B", "A");
+                                st.B, st.A, "B", "A");
             }
         }
 
@@ -1169,6 +1303,8 @@ int main()
             }
         }
         EndScissorMode();
+
+        drawTutorialPopup(st, winW, winH);
 
         EndDrawing();
     }
